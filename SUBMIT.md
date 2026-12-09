@@ -1,5 +1,7 @@
 # SUBMIT: P3 Late delivery report
 
+Ashish Kumar B (PES1UG23CS114)
+
 ## How to run
 ```
 npm install && npm start
@@ -17,17 +19,17 @@ To rebuild the UI after editing it: `npm run build:client`. Tests: `npm test`.
 7. **Times are naive local times** (no timezone conversion).
 8. **Dirty data is kept, not deleted, and flagged** in the "Data notes" section of the page:
    - SF4103: `promised_by` is before `created_at`. Kept as given; it is breached either way.
-   - SF4009 (BLR-KORA) and SF4010 (PNQ-HADP) show deliveries on 12-06, a hub holiday. Kept as recorded and flagged. Neither changes its on-time/late result except SF4009, which is on time under both readings of the deadline.
+   - SF4009 (BLR-KORA) and SF4010 (PNQ-HADP) show deliveries on 12-06, a hub holiday. Both are kept as recorded and flagged. SF4010 is late regardless (promised 12-04), and SF4009 is on time (its deadline moved to 12-07).
 9. Hub names are trimmed and upper-cased; duplicate `shipment_id`s would be ignored after the first (none exist).
 10. Breach % = breached / due, rounded to 1 decimal. Hubs are sorted worst first.
 
 Result for 2026-12-08: PNQ-HADP 8/10 (80%), BLR-WHFD 8/12 (66.7%), BLR-KORA 7/12 (58.3%).
 
 ## One thing the AI got wrong and how I caught it
-The AI wrote the test script as `node --test server/`. On Node 22 that runs *every* file in the folder, including `index.js`, which starts the web server and never exits, so `npm test` hung until the tool timed out. I caught it because the command never returned. Fix: point at the test file only, `node --test server/report.test.js`.
+The AI wrote the test script as `node --test server/`. That makes Node run every file in the folder, including `server/index.js`, which starts the web server and never exits, so `npm test` hung instead of finishing. I noticed because the command never returned. I fixed it by pointing the script at the test file only: `node --test server/report.test.js`.
 
 ## One bug I hit and how I fixed it
-My `postinstall` hook that built the client (`npm --prefix client install && ...`) recursed endlessly on Windows and failed with EPERM errors, so `client/dist` was never created and the server crashed with ENOENT. I removed the hook, committed the pre-built `client/dist`, and added an explicit `npm run build:client` script instead. (Also: the CSV has Windows `\r\n` line endings; the parser splits on `\r?\n` so the last column is not polluted with `\r`.)
+When I ran `npm install` on Windows, the AI's `postinstall` hook (`npm --prefix client install && npm --prefix client run build`) kept re-triggering itself, printed nested `npm error` lines with EPERM errors, and never built the client. Then `npm start` crashed with `ENOENT ... client\dist\index.html`. I found the cause by reading the error log: the build never ran, so `client/dist` did not exist. I removed the `postinstall` hook, committed the pre-built `client/dist`, and added an explicit `npm run build:client` script for rebuilding. After that `npm install && npm start` worked.
 
 ## What I would do with more time
 - Handle weekends / a fuller holiday calendar and per-hub working days.

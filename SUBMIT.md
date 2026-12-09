@@ -4,8 +4,8 @@
 ```
 npm install && npm start
 ```
-Then open **http://localhost:3000** (needs Node 18+). `npm install` also builds the React client.
-Tests: `npm test`.
+Then open **http://localhost:3000** (needs Node 18+). The built React client is committed in `client/dist`, so no build step is needed.
+To rebuild the UI after editing it: `npm run build:client`. Tests: `npm test`.
 
 ## Assumptions I made
 1. **Report date = 2026-12-08, end of day (23:59).** A delivery stamped after that has not happened yet as of the report, so it counts as undelivered.
@@ -27,7 +27,7 @@ Result for 2026-12-08: PNQ-HADP 8/10 (80%), BLR-WHFD 8/12 (66.7%), BLR-KORA 7/12
 The AI wrote the test script as `node --test server/`. On Node 22 that runs *every* file in the folder, including `index.js`, which starts the web server and never exits, so `npm test` hung until the tool timed out. I caught it because the command never returned. Fix: point at the test file only, `node --test server/report.test.js`.
 
 ## One bug I hit and how I fixed it
-The first root `npm install` ran the `postinstall` hook (which builds the client) before the `client/` folder existed, leaving a stray `client/package-lock.json` and no build. I wrote the client files, deleted the stray lockfile and re-ran `npm install`, which now builds `client/dist` and serves it. (Also: the CSV has Windows `\r\n` line endings; the parser splits on `\r?\n` so the last column is not polluted with `\r`.)
+My `postinstall` hook that built the client (`npm --prefix client install && ...`) recursed endlessly on Windows and failed with EPERM errors, so `client/dist` was never created and the server crashed with ENOENT. I removed the hook, committed the pre-built `client/dist`, and added an explicit `npm run build:client` script instead. (Also: the CSV has Windows `\r\n` line endings; the parser splits on `\r?\n` so the last column is not polluted with `\r`.)
 
 ## What I would do with more time
 - Handle weekends / a fuller holiday calendar and per-hub working days.

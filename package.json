@@ -3,10 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "postinstall": "npm --prefix client install && npm --prefix client run build",
     "start": "node server/index.js",
-    "dev:client": "npm --prefix client run dev",
-    "test": "node --test server/report.test.js"
+    "test": "node --test server/report.test.js",
+    "build:client": "cd client && npm install && npm run build"
   },
   "dependencies": {
     "express": "^4.19.2"
